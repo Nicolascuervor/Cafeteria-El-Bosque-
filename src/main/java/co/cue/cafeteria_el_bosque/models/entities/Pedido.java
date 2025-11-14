@@ -1,114 +1,102 @@
 package co.cue.cafeteria_el_bosque.models.entities;
 
-import co.cue.cafeteria_el_bosque.observers.Observer;
-import co.cue.cafeteria_el_bosque.observers.Subject;
-import co.cue.cafeteria_el_bosque.states.EstadoPedido;
-import co.cue.cafeteria_el_bosque.states.concretestates.PendienteState;
+
+import co.cue.cafeteria_el_bosque.patterns.observers.Observer;
+import co.cue.cafeteria_el_bosque.patterns.observers.Subject;
+import co.cue.cafeteria_el_bosque.patterns.states.EstadoPedido;
+import co.cue.cafeteria_el_bosque.patterns.states.concretestates.EstadoPendiente;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Nuestra clase Pedido. Es un POJO "Rico" que actúa como
- * Contexto (State) y Sujeto (Observer).
- */
 public class Pedido implements Subject {
 
-    // --- Campos de Dominio ---
-    private final Long id;
-    private final List<ItemPedido> items;
-    private final Cliente cliente;
-    private static long contadorId = 0; // Simulación de Autoincremental
+    private int id;
+    private List<ItemPedido> items;
+    private Cliente cliente;
+    private EstadoPedido estado;
 
-    // --- Implementación del Patrón State ---
+    private List<Observer> observers;
 
-    /**
-     * El 'Pedido' (Contexto) mantiene una referencia a su estado actual.
-     * No sabe qué estado es, solo delega las acciones a él.
-     */
-    private EstadoPedido estadoActual;
-
-    // --- Implementación del Patrón Observer ---
-
-    /**
-     * El 'Pedido' (Sujeto) mantiene una lista de sus observadores.
-     * (Esta lista NO es persistente, es de tiempo de ejecución).
-     */
-    private final List<Observer> observers = new ArrayList<>();
-
-
-    /**
-     * Constructor
-     */
-    public Pedido(Cliente cliente, List<ItemPedido> items) {
-        this.id = ++contadorId;
+    public Pedido(int id, Cliente cliente) {
+        this.id = id;
         this.cliente = cliente;
-        this.items = items;
-
-        this.estadoActual = new PendienteState();
+        this.items = new ArrayList<>();
+        this.estado = new EstadoPendiente();
+        this.observers = new ArrayList<>();
     }
 
 
-    public void setEstado(EstadoPedido nuevoEstado) {
-        this.estadoActual = nuevoEstado;
-        System.out.println("[PEDIDO " + this.id + "]: Nuevo estado -> " + nuevoEstado.getNombreEstado());
-
-
-        this.notifyObservers(); // Se notifica el cambio a los observadores
+    public void agregarItem(ItemPedido item) {
+        this.estado.agregarItem(this, item);
     }
 
-    /**
-     * Estos son los métodos públicos que la 'Facade' llamará.
-     * El Pedido no sabe CÓMO manejar la acción,
-     * simplemente DELEGA la llamada a su estado actual.
-     */
-    public void chefAcepta(String tiempoEstimado) {
-        // Delegamos la acción al objeto Estado
-        this.estadoActual.chefAcepta(this, tiempoEstimado);
+
+    public void confirmarPedido() {
+        this.estado.confirmarPedido(this);
     }
 
-    public void chefTermina() {
-        this.estadoActual.chefTermina(this);
+    public void ordenLista() {
+        this.estado.ordenLista(this);
     }
 
-    public void meseroEntrega() {
-        this.estadoActual.meseroEntrega(this);
+    public void entregarPedido() {
+        this.estado.entregarPedido(this);
     }
 
-    public void cancelar() {
-        this.estadoActual.cancelar(this);
+    public void cancelarPedido() {
+        this.estado.cancelarPedido(this);
     }
-
 
     @Override
     public void addObserver(Observer o) {
-        if (!observers.contains(o)) {
-            observers.add(o);
-        }
+        System.out.println("SUSCRIPCION: " + o.getClass().getSimpleName() + " suscrito al Pedido " + this.id);
+        this.observers.add(o);
     }
 
     @Override
     public void removeObserver(Observer o) {
-        observers.remove(o);
+        this.observers.remove(o);
     }
 
+    /**
+     * Notifica a todos los suscriptores.
+     * El método 'update' del Observer ahora solo necesita el Pedido,
+     * ya que el estado está encapsulado dentro del mismo.
+     */
     @Override
     public void notifyObservers() {
-        System.out.println("[Subject-Pedido " + this.id + "]: Notificando a " + observers.size() + " observadores...");
-        // Notificamos a cada observador
-        for (Observer observer : observers) {
-            observer.update(this); // Pasamos este Pedido (el contexto)
+        for (Observer observer : this.observers) {
+            observer.update(this);
         }
     }
 
 
-    public Long getId() { return id; }
+    public void setEstado(EstadoPedido nuevoEstado) {
+        this.estado = nuevoEstado;
 
-    public Cliente getCliente() {
-        return cliente;
+        // --- DISPARADOR DE NOTIFICACIÓN ---
+        System.out.println("\n--- NOTIFICANDO OBSERVADORES [Pedido: " + this.id + ", Nuevo Estado: " + getNombreEstadoActual() + "] ---");
+        notifyObservers(); // Llama al método de Subject
+    }
+    public double calcularTotal() {
+        double total = 0;
+        for (ItemPedido item : items) {
+            total += item.calcularSubtotal();
+        }
+        return total;
     }
 
-    public String getEstadoActualNombre() {
-        return this.estadoActual.getEstado().name();
+    public int getId() { return id; }
+    public Cliente getCliente() { return cliente; }
+
+
+    public List<ItemPedido> getItems() {
+        return items;
+    }
+
+
+    public String getNombreEstadoActual() {
+        return this.estado.getClass().getSimpleName();
     }
 }

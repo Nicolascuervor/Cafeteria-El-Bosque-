@@ -1,4 +1,4 @@
-package co.cue.cafeteria_el_bosque.observers;
+package co.cue.cafeteria_el_bosque.patterns.observers;
 
 import co.cue.cafeteria_el_bosque.models.entities.Pedido;
 

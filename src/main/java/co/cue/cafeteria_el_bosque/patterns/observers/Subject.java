@@ -1,4 +1,4 @@
-package co.cue.cafeteria_el_bosque.observers;
+package co.cue.cafeteria_el_bosque.patterns.observers;
 
 public interface Subject {
     void addObserver(Observer o); // Agregar un observador
